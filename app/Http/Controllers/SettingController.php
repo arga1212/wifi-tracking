@@ -10,7 +10,7 @@ class SettingController extends Controller
     public function index()
     {
         $settings = [
-            'online_interval' => Setting::get('online_interval', 15),
+            'online_interval' => Setting::get('online_interval', 60),
             'mqtt_host' => Setting::get('mqtt_host', config('mqtt.host')),
             'mqtt_port' => Setting::get('mqtt_port', config('mqtt.port')),
             'mqtt_username' => Setting::get('mqtt_username', config('mqtt.username')),

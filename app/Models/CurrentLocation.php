@@ -9,7 +9,7 @@ class CurrentLocation extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['device_id', 'access_point_id', 'rssi', 'updated_at'];
+    protected $fillable = ['device_id', 'access_point_id', 'rssi', 'nearest_ap_id', 'nearest_rssi', 'updated_at'];
 
     protected $casts = [
         'updated_at' => 'datetime',
@@ -23,5 +23,10 @@ class CurrentLocation extends Model
     public function accessPoint(): BelongsTo
     {
         return $this->belongsTo(AccessPoint::class);
+    }
+
+    public function nearestAccessPoint(): BelongsTo
+    {
+        return $this->belongsTo(AccessPoint::class, 'nearest_ap_id');
     }
 }

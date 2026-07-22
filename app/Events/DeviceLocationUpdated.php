@@ -38,6 +38,8 @@ class DeviceLocationUpdated implements ShouldBroadcastNow
             'access_point' => $this->device->currentLocation?->accessPoint?->ap_name,
             'location' => $this->device->currentLocation?->accessPoint?->location?->location_name,
             'building' => $this->device->currentLocation?->accessPoint?->location?->building,
+            'nearest_ap' => $this->device->currentLocation?->nearestAccessPoint?->ap_name,
+            'nearest_location' => $this->device->currentLocation?->nearestAccessPoint?->location?->location_name,
             'last_seen' => $this->device->last_seen?->toISOString(),
             'mqtt_log' => $this->mqttLog,
             'movement' => $this->movement,

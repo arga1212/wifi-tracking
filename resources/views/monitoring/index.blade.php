@@ -90,7 +90,16 @@
                 </div>
                 <div class="flex items-center">
                     <i class="fas fa-building w-4 text-gray-400"></i>
-                    <span class="device-location ml-2">{{ $loc ? "{$loc->location_name} ({$loc->building})" : '-' }}</span>
+                    <div class="flex flex-col ml-2">
+                        <span class="device-location">{{ $loc ? "{$loc->location_name} ({$loc->building})" : '-' }}</span>
+                        @if($cl?->nearest_ap_id)
+                            <span class="device-movement text-blue-600 font-medium mt-0.5">
+                                <i class="fas fa-arrow-right text-[10px] mr-1"></i> Mendekati: {{ $cl->nearestAccessPoint?->location?->location_name ?? $cl->nearestAccessPoint?->ap_name }}
+                            </span>
+                        @else
+                            <span class="device-movement text-blue-600 font-medium mt-0.5 hidden"></span>
+                        @endif
+                    </div>
                 </div>
                 <div class="flex items-center">
                     <i class="fas fa-tower-broadcast w-4 text-gray-400"></i>
@@ -139,6 +148,17 @@
             // Update location
             const locEl = card.querySelector('.device-location');
             if (locEl && device.location) locEl.textContent = device.location + ' (' + device.building + ')';
+            
+            // Update movement
+            const movementEl = card.querySelector('.device-movement');
+            if (movementEl) {
+                if (device.nearest_location || device.nearest_ap) {
+                    movementEl.innerHTML = `<i class="fas fa-arrow-right text-[10px] mr-1"></i> Mendekati: ${device.nearest_location || device.nearest_ap}`;
+                    movementEl.classList.remove('hidden');
+                } else {
+                    movementEl.classList.add('hidden');
+                }
+            }
             
             // Update AP
             const apEl = card.querySelector('.device-ap');

@@ -81,6 +81,13 @@
                 <div>
                     <p class="text-xs text-gray-500">Lokasi</p>
                     <p id="detail-location" class="text-sm font-medium text-gray-800">{{ $loc?->location_name ?? '-' }}</p>
+                    @if($cl?->nearest_ap_id)
+                        <p id="detail-movement" class="text-xs text-blue-600 font-medium mt-1">
+                            <i class="fas fa-arrow-right text-[10px] mr-1"></i> Mendekati: {{ $cl->nearestAccessPoint?->location?->location_name ?? $cl->nearestAccessPoint?->ap_name }}
+                        </p>
+                    @else
+                        <p id="detail-movement" class="text-xs text-blue-600 font-medium mt-1 hidden"></p>
+                    @endif
                 </div>
                 <div>
                     <p class="text-xs text-gray-500">Gedung / Lantai</p>
@@ -230,6 +237,16 @@ window.addEventListener('device-location-updated', (e) => {
         
         const loc = document.getElementById('detail-location');
         if (loc) loc.textContent = data.location || '-';
+        
+        const movement = document.getElementById('detail-movement');
+        if (movement) {
+            if (data.nearest_location || data.nearest_ap) {
+                movement.innerHTML = `<i class="fas fa-arrow-right text-[10px] mr-1"></i> Mendekati: ${data.nearest_location || data.nearest_ap}`;
+                movement.classList.remove('hidden');
+            } else {
+                movement.classList.add('hidden');
+            }
+        }
         
         const building = document.getElementById('detail-building');
         if (building) building.textContent = (data.building || '-') + (data.floor ? ' / Lt. ' + data.floor : '');

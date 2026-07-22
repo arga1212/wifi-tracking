@@ -45,6 +45,38 @@ class MqttProcessingService
             return false;
         }
 
+        // Process nearby APs to find the nearest one (for movement detection)
+        $nearbyAps = $payload['nearby'] ?? [];
+        $nearestApId = null;
+        $nearestRssi = null;
+
+        if (is_array($nearbyAps) && count($nearbyAps) > 0) {
+            $macs = array_map(function($ap) { return strtoupper($ap['mac'] ?? ''); }, $nearbyAps);
+            $macs = array_filter($macs, fn($mac) => $mac !== strtoupper($apMac) && !empty($mac));
+
+            if (!empty($macs)) {
+                $registeredAps = AccessPoint::whereIn('mac_address', $macs)->get()->keyBy('mac_address');
+                $bestRssi = -999;
+                $bestAp = null;
+                
+                foreach ($nearbyAps as $nearby) {
+                    $mac = strtoupper($nearby['mac'] ?? '');
+                    $rssiNearby = $nearby['rssi'] ?? -999;
+                    if ($mac !== strtoupper($apMac) && isset($registeredAps[$mac])) {
+                        if ($rssiNearby > $bestRssi) {
+                            $bestRssi = $rssiNearby;
+                            $bestAp = $registeredAps[$mac];
+                        }
+                    }
+                }
+                
+                if ($bestAp) {
+                    $nearestApId = $bestAp->id;
+                    $nearestRssi = $bestRssi;
+                }
+            }
+        }
+
         $mqttLogData = [
             'topic' => $topic,
             'payload' => json_encode($payload),
@@ -53,7 +85,7 @@ class MqttProcessingService
         ];
         $movementData = null;
 
-        DB::transaction(function () use ($topic, $payload, $device, $accessPoint, $rssi, &$movementData) {
+        DB::transaction(function () use ($topic, $payload, $device, $accessPoint, $rssi, $nearestApId, $nearestRssi, &$movementData) {
             MqttLog::create([
                 'device_id' => $device->id, 'topic' => $topic,
                 'payload' => $payload, 'received_at' => now(),
@@ -65,7 +97,13 @@ class MqttProcessingService
 
             CurrentLocation::updateOrCreate(
                 ['device_id' => $device->id],
-                ['access_point_id' => $accessPoint->id, 'rssi' => $rssi, 'updated_at' => now()]
+                [
+                    'access_point_id' => $accessPoint->id, 
+                    'rssi' => $rssi, 
+                    'nearest_ap_id' => $nearestApId,
+                    'nearest_rssi' => $nearestRssi,
+                    'updated_at' => now()
+                ]
             );
 
             if ($previousApId !== $accessPoint->id) {
@@ -91,7 +129,7 @@ class MqttProcessingService
         });
 
         // Broadcast real-time update
-        event(new DeviceLocationUpdated($device->fresh(['currentLocation.accessPoint.location', 'category']), $mqttLogData, $movementData));
+        event(new DeviceLocationUpdated($device->fresh(['currentLocation.accessPoint.location', 'currentLocation.nearestAccessPoint.location', 'category']), $mqttLogData, $movementData));
         return true;
     }
 }
